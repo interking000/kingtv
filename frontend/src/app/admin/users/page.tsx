@@ -127,7 +127,7 @@ export default function UsersPage() {
       role: form.role,
       is_active: form.is_active,
       max_connections: form.max_connections ? Number(form.max_connections) : 1,
-      exp_date: form.exp_date || null,
+      exp_date: form.exp_date ? `${form.exp_date}T00:00:00Z` : null,
     };
 
     if (form.password) {

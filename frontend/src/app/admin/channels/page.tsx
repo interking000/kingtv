@@ -53,7 +53,8 @@ function clearInterval_Safe(key: string) {
   }
 }
 
-function formatFileSize(bytes: number): string {
+function formatFileSize(bytes: number | null | undefined): string {
+  if (!bytes || bytes < 0) return "0 B";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -648,7 +649,7 @@ export default function ChannelsPage() {
     const fullUrl = buildFullUrl(stream.url);
     const content = [
       "#EXTM3U",
-      `#EXTINF:-1,${channelName} - ${stream.stream_format.toUpperCase()} (P${stream.priority})`,
+      `#EXTINF:-1,${channelName} - ${(stream.stream_format || "").toUpperCase()} (P${stream.priority})`,
       fullUrl,
       "",
     ].join("\n");
@@ -1334,7 +1335,7 @@ export default function ChannelsPage() {
                                 {item.local_media?.original_filename || `Media #${item.local_media_id}`}
                               </p>
                               <div className="flex items-center gap-2">
-                                {item.local_media?.duration && item.local_media.duration > 0 && (
+                                {(item.local_media?.duration ?? 0) > 0 && (
                                   <span className="text-xs text-dark-400">
                                     {formatDuration(item.local_media.duration)}
                                   </span>

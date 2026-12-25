@@ -108,7 +108,6 @@ export default function UsersPage() {
   };
 
   const handleSubmit = async () => {
-    toast.success("DEBUG: click recibido");
     if (!form.username.trim()) {
       toast.error("El nombre de usuario es obligatorio");
       return;

@@ -30,12 +30,17 @@ export default function Modal({
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  const handleEscape = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    },
-    [onClose]
-  );
+  // onClose cambia de identidad en cada render del padre. Si lo usamos directo
+  // en las dependencias, el efecto se reinicia al escribir, devuelve el foco
+  // al boton de fondo y en el movil se cierra el teclado. Por eso va en una ref.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const handleEscape = useCallback((e: KeyboardEvent) => {
+    if (e.key === "Escape") onCloseRef.current();
+  }, []);
 
   // Focus trap: keep Tab cycling within modal
   const handleTab = useCallback((e: KeyboardEvent) => {
@@ -62,6 +67,7 @@ export default function Modal({
     }
   }, []);
 
+  // Solo se ejecuta al abrir o cerrar el modal
   useEffect(() => {
     if (isOpen) {
       previousFocusRef.current = document.activeElement as HTMLElement;

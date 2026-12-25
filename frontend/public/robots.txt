@@ -1,0 +1,24 @@
+# Robots.txt for KingTV streaming platform
+# Block crawlers from indexing private/admin areas
+
+User-agent: *
+Disallow: /admin
+Disallow: /api
+Disallow: /login
+Disallow: /.next
+
+# Allow public catalog
+Allow: /channels
+Allow: /vod
+Allow: /series
+Allow: /categories
+
+# Sitemap
+Sitemap: https://example.com/sitemap.xml
+
+# Common crawlers optimization
+User-agent: Googlebot
+Crawl-delay: 0
+
+User-agent: Bingbot
+Crawl-delay: 1

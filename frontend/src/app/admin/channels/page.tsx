@@ -1337,7 +1337,7 @@ export default function ChannelsPage() {
                               <div className="flex items-center gap-2">
                                 {(item.local_media?.duration ?? 0) > 0 && (
                                   <span className="text-xs text-dark-400">
-                                    {formatDuration(item.local_media.duration)}
+                                    {formatDuration(item.local_media?.duration ?? 0)}
                                   </span>
                                 )}
                                 {item.local_media?.resolution && (

@@ -804,7 +804,7 @@ export default function ChannelsPage() {
         title={editing ? "Editar Canal" : "Nuevo Canal"}
         size="lg"
       >
-        <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+        <div className="space-y-4">
           {/* Channel Fields */}
           <FormInput
             label="Nombre"

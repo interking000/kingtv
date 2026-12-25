@@ -144,8 +144,9 @@ export default function UsersPage() {
       }
       setModalOpen(false);
       fetchData();
-    } catch {
-      toast.error("Error al guardar el usuario");
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || "Error al guardar el usuario");
     }
   };
 
@@ -254,7 +255,7 @@ export default function UsersPage() {
         onClose={() => setModalOpen(false)}
         title={editingItem ? "Editar Usuario" : "Crear Usuario"}
       >
-        <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-2">
+        <div className="space-y-4">
           <FormInput
             label="Username"
             name="username"

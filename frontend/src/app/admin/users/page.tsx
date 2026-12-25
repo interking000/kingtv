@@ -50,6 +50,7 @@ export default function UsersPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<UserAdmin | null>(null);
   const [form, setForm] = useState<UserForm>(emptyForm);
+  const [formError, setFormError] = useState("");
 
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deletingItem, setDeletingItem] = useState<UserAdmin | null>(null);
@@ -108,6 +109,7 @@ export default function UsersPage() {
   };
 
   const handleSubmit = async () => {
+    setFormError("");
     if (!form.username.trim()) {
       toast.error("El nombre de usuario es obligatorio");
       return;
@@ -146,7 +148,7 @@ export default function UsersPage() {
       fetchData();
     } catch (err) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      toast.error(msg || "Error al guardar el usuario");
+      setFormError(msg || "Error al guardar el usuario");
     }
   };
 
@@ -317,6 +319,8 @@ export default function UsersPage() {
               onChange={handleChange}
             />
           </div>
+
+          {formError && <p className="mb-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{formError}</p>}
 
           <div className="flex items-center justify-end gap-3 border-t border-dark-700 pt-4">
             <button

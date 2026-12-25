@@ -15,6 +15,7 @@ export function cn(...inputs: ClassValue[]) {
  * @throws Error if the URL is invalid
  */
 export function resolveUrl(url: string): string {
+  if (!url) return "";
   // Allow absolute URLs
   if (url.startsWith("http://") || url.startsWith("https://")) {
     return url;

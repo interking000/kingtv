@@ -125,6 +125,10 @@ func (s *AuthService) RefreshToken(refreshToken string) (*dto.RefreshResponse, s
 		return nil, "", errors.New("usuario invalido")
 	}
 
+	if user.ExpDate != nil && user.ExpDate.Before(time.Now()) {
+		return nil, "", errors.New("cuenta expirada")
+	}
+
 	accessToken, err := util.GenerateAccessToken(user.ID, user.Role)
 	if err != nil {
 		return nil, "", errors.New("error generando token")

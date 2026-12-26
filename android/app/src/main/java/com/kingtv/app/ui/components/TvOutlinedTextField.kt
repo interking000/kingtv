@@ -11,6 +11,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.*
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.input.VisualTransformation
 
 /**
@@ -38,6 +40,9 @@ fun TvOutlinedTextField(
     colors: TextFieldColors = OutlinedTextFieldDefaults.colors()
 ) {
     var isEditing by remember { mutableStateOf(false) }
+    // En celular y tablet el teclado abre al tocar; solo en TV se espera el boton OK
+    val isTv = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
+        Configuration.UI_MODE_TYPE_TELEVISION
     val focusRequester = remember { FocusRequester() }
 
     // Cuando entra en modo edicion, re-solicitar foco para que Compose
@@ -51,11 +56,11 @@ fun TvOutlinedTextField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        readOnly = !isEditing,
+        readOnly = isTv && !isEditing,
         modifier = modifier
             .focusRequester(focusRequester)
             .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) {
+                if (isTv && event.type == KeyEventType.KeyDown) {
                     when (event.key) {
                         Key.Enter, Key.DirectionCenter, Key.NumPadEnter -> {
                             if (!isEditing) {

@@ -17,6 +17,8 @@ val appVersion: String = try {
     }
 }
 
+val serverUrl: String = file("../SERVER_URL").readText().trim().trimEnd('/')
+
 android {
     namespace = "com.kingtv.app"
     compileSdk = 35
@@ -28,6 +30,7 @@ android {
         // versionCode must be incremented by 1 with each release (see CLAUDE.md for process)
         versionCode = 6
         versionName = appVersion
+        buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
         buildConfigField("String", "APP_VERSION", "\"$appVersion\"")
         buildConfigField("String", "BUILD_TIMESTAMP", "\"${System.currentTimeMillis()}\"")
     }

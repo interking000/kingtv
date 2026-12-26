@@ -5,6 +5,7 @@ import android.util.Log
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kingtv.app.BuildConfig
 import com.kingtv.app.R
 import com.kingtv.app.data.SavedAccount
 import com.kingtv.app.data.TokenManager
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import retrofit2.HttpException
 
 data class LoginState(
     val serverUrl: String = "",
@@ -50,29 +52,37 @@ class LoginViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val savedUrl = tokenManager.getServerUrl().firstOrNull()
-            val savedToken = tokenManager.getToken().firstOrNull()
-            val accounts = tokenManager.getSavedAccounts().firstOrNull() ?: emptyList()
-            val servers = tokenManager.getSavedServers().firstOrNull() ?: emptyList()
+            val server = BuildConfig.SERVER_URL
+            val previous = tokenManager.getServerUrl().firstOrNull()
+            // Si cambio el dominio, la sesion anterior no sirve
+            if (previous != null && previous != server) tokenManager.clear()
+            tokenManager.saveServerUrl(server)
+            authInterceptor.updateCachedCredentials()
+            baseUrlInterceptor.updateCachedServerUrl()
 
+            val savedToken = tokenManager.getToken().firstOrNull()
+            val accounts = (tokenManager.getSavedAccounts().firstOrNull() ?: emptyList())
+                .filter { it.serverUrl == server }
             _state.value = _state.value.copy(
-                serverUrl = savedUrl ?: "",
-                savedAccounts = accounts,
-                savedServers = servers
+                serverUrl = server,
+                username = accounts.firstOrNull()?.username ?: "",
+                savedAccounts = accounts
             )
 
-            // Validate saved token against the server – if expired/invalid stay on login
-            if (!savedToken.isNullOrEmpty() && !savedUrl.isNullOrEmpty()) {
+            if (!savedToken.isNullOrEmpty()) {
                 _state.value = _state.value.copy(isLoading = true)
-                try {
+                val valid = try {
                     api.me()
-                    _state.value = _state.value.copy(isLoading = false, isLoggedIn = true)
+                    true
+                } catch (e: HttpException) {
+                    e.code() != 401
                 } catch (e: Exception) {
-                    // Token invalid or server unreachable – clear credentials and show login
-                    Timber.w(e, "Saved token validation failed, clearing credentials")
-                    tokenManager.clear()
-                    _state.value = _state.value.copy(isLoading = false)
+                    // Sin conexion: se mantiene la sesion
+                    Timber.w(e, "Could not validate session")
+                    true
                 }
+                if (!valid) tokenManager.clear()
+                _state.value = _state.value.copy(isLoading = false, isLoggedIn = valid)
             }
         }
     }
@@ -137,6 +147,8 @@ class LoginViewModel @Inject constructor(
             _state.value = _state.value.copy(isLoading = true, error = null)
             try {
                 tokenManager.saveServerUrl(cleanUrl)
+                baseUrlInterceptor.updateCachedServerUrl()
+                authInterceptor.updateCachedCredentials()
                 val response = api.login(LoginRequest(s.username, s.password))
                 if (response.success && response.data != null) {
                     tokenManager.saveToken(response.data.accessToken)

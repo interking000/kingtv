@@ -81,112 +81,12 @@ fun LoginScreen(
             )
 
             Text(
-                text = "Inicia sesion en tu servidor",
+                text = "Inicia sesion",
                 style = MaterialTheme.typography.bodyLarge,
                 color = TextSecondary
             )
 
             Spacer(modifier = Modifier.height(4.dp))
-
-            // ---- Saved servers (quick select) ----
-            if (state.savedServers.isNotEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "Servidores recientes",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextMuted,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                    state.savedServers.forEach { serverUrl ->
-                        val isSelected = state.serverUrl == serverUrl
-                        Surface(
-                            onClick = {
-                                viewModel.selectServer(serverUrl)
-                                focusManager.clearFocus()
-                                // Request focus on username field after selecting server
-                                try { usernameFocusRequester.requestFocus() } catch (_: Exception) {}
-                            },
-                            color = if (isSelected) Primary600.copy(alpha = 0.15f) else DarkCard,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .tvFocusable(shape = RoundedCornerShape(10.dp)),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isSelected) Primary500 else DarkBorder
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = isSelected,
-                                    onClick = {
-                                        viewModel.selectServer(serverUrl)
-                                        focusManager.clearFocus()
-                                        try { usernameFocusRequester.requestFocus() } catch (_: Exception) {}
-                                    },
-                                    colors = RadioButtonDefaults.colors(
-                                        selectedColor = Primary500,
-                                        unselectedColor = TextMuted
-                                    ),
-                                    modifier = Modifier.size(36.dp)
-                                )
-                                Icon(
-                                    Icons.Default.Dns,
-                                    contentDescription = null,
-                                    tint = if (isSelected) Primary400 else TextMuted,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = serverUrl,
-                                    color = if (isSelected) TextPrimary else TextSecondary,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                IconButton(
-                                    onClick = { viewModel.removeServer(serverUrl) },
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .tvFocusable(shape = RoundedCornerShape(16.dp))
-                                ) {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = "Eliminar servidor",
-                                        tint = TextMuted,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(2.dp))
-            }
-
-            // ---- Server URL ----
-            TvOutlinedTextField(
-                value = state.serverUrl,
-                onValueChange = viewModel::updateServerUrl,
-                label = { Text("Servidor") },
-                placeholder = { Text("http://192.168.1.100") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Next
-                ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                ),
-                colors = loginFieldColors()
-            )
 
             // ---- Username ----
             TvOutlinedTextField(
@@ -329,11 +229,6 @@ fun LoginScreen(
                                         color = TextPrimary,
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = account.serverUrl,
-                                        color = TextMuted,
-                                        style = MaterialTheme.typography.bodySmall
                                     )
                                 }
                                 Icon(

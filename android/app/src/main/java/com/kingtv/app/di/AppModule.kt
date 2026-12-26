@@ -7,6 +7,8 @@ import com.kingtv.app.data.api.AuthInterceptor
 import com.kingtv.app.data.api.BaseUrlInterceptor
 import com.kingtv.app.data.api.UnauthorizedInterceptor
 import com.kingtv.app.data.api.KingTVApi
+import com.kingtv.app.data.api.SessionCookieJar
+import com.kingtv.app.data.api.TokenAuthenticator
 import com.kingtv.app.ui.components.ViewModePreferences
 import dagger.Module
 import dagger.Provides
@@ -35,7 +37,9 @@ object AppModule {
     fun provideOkHttpClient(
         authInterceptor: AuthInterceptor,
         baseUrlInterceptor: BaseUrlInterceptor,
-        unauthorizedInterceptor: UnauthorizedInterceptor
+        unauthorizedInterceptor: UnauthorizedInterceptor,
+        cookieJar: SessionCookieJar,
+        tokenAuthenticator: TokenAuthenticator
     ): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             // Only log request/response body in debug builds; use NONE level in release
@@ -47,6 +51,8 @@ object AppModule {
         }
 
         return OkHttpClient.Builder()
+            .cookieJar(cookieJar)
+            .authenticator(tokenAuthenticator)
             .addInterceptor(baseUrlInterceptor)
             .addInterceptor(authInterceptor)
             .addInterceptor(unauthorizedInterceptor) // catches 401 mid-session

@@ -186,6 +186,7 @@ class TokenManager @Inject constructor(
 
     /** Clear auth credentials but preserve saved servers and saved accounts. */
     suspend fun clear() {
+        context.getSharedPreferences("kingtv_session", Context.MODE_PRIVATE).edit().clear().commit()
         context.dataStore.edit { prefs ->
             // Preserve saved servers and accounts before clearing
             val savedServers = prefs[SAVED_SERVERS_JSON]

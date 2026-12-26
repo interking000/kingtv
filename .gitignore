@@ -79,3 +79,5 @@ build/
 
 # === Claude Code ===
 .claude/
+
+respaldo*.sql

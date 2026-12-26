@@ -105,6 +105,7 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import com.kingtv.app.BuildConfig
 import com.kingtv.app.R
@@ -801,7 +802,7 @@ private fun VideoPlayer(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
-                    androidx.compose.foundation.gestures.detectTapGestures {
+                    detectTapGestures {
                         controlsVisible = !controlsVisible
                     }
                 }

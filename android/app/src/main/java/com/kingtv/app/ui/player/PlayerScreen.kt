@@ -246,7 +246,7 @@ class PlayerViewModel @Inject constructor(
 
                                 _state.value = _state.value.copy(
                                     streamUrl = url,
-                                    token = token,
+                                    token = if (url.startsWith("$serverUrl/")) token else "",
                                     isLoading = false,
                                     debugInfo = debug.toString(),
                                     contentTitle = channel.name,
@@ -274,6 +274,7 @@ class PlayerViewModel @Inject constructor(
                         if (vod != null) {
                             val url = when {
                                 !vod.directPlayPath.isNullOrEmpty() -> "$serverUrl${vod.directPlayPath}"
+                                vod.hlsPath.startsWith("http") -> vod.hlsPath
                                 vod.hlsPath.isNotEmpty() -> "$serverUrl${vod.hlsPath}"
                                 else -> null
                             }
@@ -288,7 +289,7 @@ class PlayerViewModel @Inject constructor(
 
                                 _state.value = _state.value.copy(
                                     streamUrl = url,
-                                    token = token,
+                                    token = if (url.startsWith("$serverUrl/")) token else "",
                                     isLoading = false,
                                     debugInfo = debug.toString(),
                                     contentTitle = vod.title,

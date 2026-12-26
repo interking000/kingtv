@@ -173,9 +173,22 @@ class LoginViewModel @Inject constructor(
                 Log.e(TAG, "Login failed", e)
                 _state.value = _state.value.copy(
                     isLoading = false,
-                    error = "${context.getString(R.string.error_network)}: ${e.localizedMessage}"
+                    error = loginError(e)
                 )
             }
+        }
+    }
+
+    private fun loginError(e: Exception): String {
+        if (e !is HttpException) return "${context.getString(R.string.error_network)}: ${e.localizedMessage}"
+        val msg = runCatching {
+            org.json.JSONObject(e.response()?.errorBody()?.string() ?: "").getString("message")
+        }.getOrNull()
+        return when {
+            msg == "cuenta desactivada" -> "Tu cuenta esta desactivada"
+            msg == "cuenta expirada" -> "Tu cuenta esta vencida"
+            e.code() == 401 -> "Usuario o contraseña incorrectos"
+            else -> msg ?: "Error del servidor (${e.code()})"
         }
     }
 

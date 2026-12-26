@@ -105,6 +105,7 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.compose.ui.input.pointer.pointerInput
 import com.kingtv.app.BuildConfig
 import com.kingtv.app.R
 import com.kingtv.app.data.TokenManager
@@ -409,6 +410,7 @@ fun PlayerScreen(
                     currentEpgProgress = state.currentEpgProgress,
                     seriesId = state.seriesId,
                     onBack = onBack,
+                    onSwitchChannel = { viewModel.load("channel", it) },
                     onProgress = { pos, dur -> viewModel.recordProgress(pos, dur) },
                     onPlayerError = { viewModel.setPlayerError(it) },
                     onResumed = { progressSec ->
@@ -490,7 +492,8 @@ private fun VideoPlayer(
     onBack: () -> Unit,
     onProgress: (Long, Long) -> Unit,
     onPlayerError: (String) -> Unit,
-    onResumed: suspend (Long) -> Unit
+    onResumed: suspend (Long) -> Unit,
+    onSwitchChannel: (Int) -> Unit
 ) {
     val context = LocalContext.current
     var showDebug by remember { mutableStateOf(false) }
@@ -656,9 +659,18 @@ private fun VideoPlayer(
     fun scheduleHideControls() {
         hideControlsJob?.cancel()
         hideControlsJob = coroutineScope.launch {
-            delay(5000)
+            delay(3000)
             controlsVisible = false
         }
+    }
+
+    var switcherOpen by remember { mutableStateOf(false) }
+    // Los controles se ocultan solos a los 3 segundos
+    LaunchedEffect(controlsVisible) {
+        if (controlsVisible) scheduleHideControls()
+    }
+    LaunchedEffect(switcherOpen) {
+        if (!switcherOpen) focusRequester.requestFocus()
     }
 
     // Request focus on mount
@@ -673,6 +685,11 @@ private fun VideoPlayer(
             .focusable()
             .onPreviewKeyEvent { event ->
                 val currentPlayer = player.value ?: return@onPreviewKeyEvent false
+                if (switcherOpen) return@onPreviewKeyEvent false
+                if (isLiveChannel && event.key == Key.DirectionUp && event.type == KeyEventType.KeyDown) {
+                    switcherOpen = true
+                    return@onPreviewKeyEvent true
+                }
                 if (event.type == KeyEventType.KeyDown) {
                     when (event.key) {
                         Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
@@ -778,6 +795,17 @@ private fun VideoPlayer(
                 modifier = Modifier.fillMaxSize()
             )
         }
+
+        // Tocar la pantalla muestra u oculta los controles
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    androidx.compose.foundation.gestures.detectTapGestures {
+                        controlsVisible = !controlsVisible
+                    }
+                }
+        )
 
         // Netflix-style overlay with top and bottom bars
         NetflixPlayerOverlay(
@@ -994,6 +1022,19 @@ private fun VideoPlayer(
             ) {
                 Text("DEBUG", color = Primary400, fontSize = 11.sp)
             }
+        }
+
+        if (isLiveChannel) {
+            ChannelSwitcher(
+                open = switcherOpen,
+                showButton = controlsVisible,
+                currentName = contentTitle,
+                onOpenChange = { switcherOpen = it },
+                onSelect = {
+                    switcherOpen = false
+                    onSwitchChannel(it)
+                }
+            )
         }
     }
 }

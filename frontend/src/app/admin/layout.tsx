@@ -11,6 +11,7 @@ import { Menu, X } from "lucide-react";
 const sidebarKeys = [
   { href: "/admin", key: "admin.dashboard", icon: "📊" },
   { href: "/admin/channels", key: "admin.channels", icon: "📺" },
+  { href: "/admin/radio", key: "admin.radio", icon: "📻" },
   { href: "/admin/iptv", key: "admin.iptv", icon: "📡" },
   { href: "/admin/vod", key: "admin.vod", icon: "🎬" },
   { href: "/admin/series", key: "admin.series", icon: "📚" },

@@ -242,6 +242,12 @@ func (s *IPTVSeeder) ImportWithOptionsContext(ctx context.Context, opts IPTVImpo
 
 	// Crear categorías
 	s.setStatus(IPTVImportStatus{Running: true, Total: len(entries), Message: "Creando categorías..."})
+	// Las listas con etiqueta "radio" van a la categoría Radio
+	if opts.Source == "radio" {
+		for i := range entries {
+			entries[i].GroupTitle = "Radio"
+		}
+	}
 	categoryMap := s.buildCategories(entries)
 
 	// B8: Check if context was cancelled before proceeding

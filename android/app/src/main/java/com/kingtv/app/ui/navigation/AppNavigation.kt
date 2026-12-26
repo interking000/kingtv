@@ -14,11 +14,13 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.compose.material.icons.filled.Radio
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kingtv.app.ui.AppViewModel
 import com.kingtv.app.ui.channels.ChannelsScreen
+import com.kingtv.app.ui.radio.RadioScreen
 import com.kingtv.app.ui.epg.EpgScreen
 import com.kingtv.app.ui.favorites.FavoritesScreen
 import com.kingtv.app.ui.history.HistoryScreen
@@ -40,6 +42,7 @@ sealed class Screen(val route: String) {
     data object Login : Screen("login")
     data object Home : Screen("home")
     data object Channels : Screen("channels")
+    data object Radio : Screen("radio")
     data object Vod : Screen("vod")
     data object VodDetail : Screen("vod_detail/{id}") {
         fun createRoute(id: Int) = "vod_detail/$id"
@@ -68,6 +71,7 @@ data class BottomNavItem(
 val bottomNavItems = listOf(
     BottomNavItem(Screen.Home, "Inicio", Icons.Default.Home),
     BottomNavItem(Screen.Channels, "Canales", Icons.Default.LiveTv),
+    BottomNavItem(Screen.Radio, "Radio", Icons.Default.Radio),
     BottomNavItem(Screen.Vod, "Peliculas", Icons.Default.Movie),
     BottomNavItem(Screen.Series, "Series", Icons.Default.VideoLibrary),
     BottomNavItem(Screen.Profile, "Perfil", Icons.Default.Person),
@@ -193,6 +197,7 @@ fun AppNavigation() {
                 )
             }
 
+            composable(Screen.Radio.route) { RadioScreen() }
             composable(Screen.Channels.route) {
                 ChannelsScreen(
                     onChannelClick = { id ->

@@ -14,6 +14,7 @@ import (
 	"github.com/kingtv/backend/internal/cache"
 	"github.com/kingtv/backend/internal/config"
 	"github.com/kingtv/backend/internal/database"
+	"github.com/kingtv/backend/internal/middleware"
 	"github.com/kingtv/backend/internal/handler"
 	"github.com/kingtv/backend/internal/repository"
 	"github.com/kingtv/backend/internal/router"
@@ -53,6 +54,7 @@ func main() {
 
 	// Ejecutar migraciones
 	database.RunMigrations(db)
+	middleware.UserDB = db
 
 	// Crear directorios de media
 	createMediaDirs(cfg.MediaPath)

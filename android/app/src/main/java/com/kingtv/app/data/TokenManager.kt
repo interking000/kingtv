@@ -41,6 +41,9 @@ class TokenManager @Inject constructor(
     val unauthorizedEvent: SharedFlow<Unit> = _unauthorizedEvent.asSharedFlow()
 
     /** Called from UnauthorizedInterceptor when a 401 is received mid-session. */
+    @Volatile
+    var blockedMessage: String? = null
+
     fun notifyUnauthorized() {
         _unauthorizedEvent.tryEmit(Unit)
     }

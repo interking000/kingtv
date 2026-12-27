@@ -50,11 +50,11 @@ func (s *AuthService) Login(req dto.LoginRequest, userAgent, ipAddress string) (
 	}
 
 	if !user.IsActive {
-		return nil, "", errors.New("cuenta desactivada")
+		return nil, "", errors.New("Usuario bloqueado o vencido, contactate con soporte")
 	}
 
 	if user.ExpDate != nil && user.ExpDate.Before(time.Now()) {
-		return nil, "", errors.New("cuenta expirada")
+		return nil, "", errors.New("Usuario bloqueado o vencido, contactate con soporte")
 	}
 
 	if !util.CheckPasswordHash(req.Password, user.PasswordHash) {
@@ -126,7 +126,7 @@ func (s *AuthService) RefreshToken(refreshToken string) (*dto.RefreshResponse, s
 	}
 
 	if user.ExpDate != nil && user.ExpDate.Before(time.Now()) {
-		return nil, "", errors.New("cuenta expirada")
+		return nil, "", errors.New("Usuario bloqueado o vencido, contactate con soporte")
 	}
 
 	accessToken, err := util.GenerateAccessToken(user.ID, user.Role)

@@ -62,6 +62,15 @@ fun ChannelsScreen(
             )
         }
 
+        var text by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(viewModel.query) }
+        androidx.compose.material3.OutlinedTextField(
+            value = text,
+            onValueChange = { text = it; viewModel.search(it) },
+            label = { Text("Buscar canal") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+
         // Category filter
         if (state.categories.isNotEmpty()) {
             CategoryChips(

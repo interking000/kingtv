@@ -84,6 +84,7 @@ class LoginViewModel @Inject constructor(
                 if (!valid) tokenManager.clear()
                 _state.value = _state.value.copy(isLoading = false, isLoggedIn = valid)
             }
+            tokenManager.blockedMessage?.let { _state.value = _state.value.copy(error = it) }
         }
     }
 
@@ -157,6 +158,7 @@ class LoginViewModel @Inject constructor(
                 authInterceptor.updateCachedCredentials()
                 val response = api.login(LoginRequest(s.username, s.password))
                 if (response.success && response.data != null) {
+                    tokenManager.blockedMessage = null
                     tokenManager.saveToken(response.data.accessToken)
                     tokenManager.saveUser(response.data.user)
                     tokenManager.saveServer(cleanUrl)
@@ -192,8 +194,7 @@ class LoginViewModel @Inject constructor(
             org.json.JSONObject(e.response()?.errorBody()?.string() ?: "").getString("message")
         }.getOrNull()
         return when {
-            msg == "cuenta desactivada" -> "Tu cuenta esta desactivada"
-            msg == "cuenta expirada" -> "Tu cuenta esta vencida"
+            msg?.contains("bloqueado") == true -> msg
             e.code() == 401 -> "Usuario o contraseña incorrectos"
             else -> msg ?: "Error del servidor (${e.code()})"
         }

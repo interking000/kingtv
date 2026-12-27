@@ -33,6 +33,13 @@ func AuthRequired() fiber.Handler {
 			})
 		}
 
+		if !userAllowed(claims.UserID) {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+				"success": false,
+				"message": "Usuario bloqueado o vencido, contactate con soporte",
+			})
+		}
+
 		c.Locals("user_id", claims.UserID)
 		c.Locals("role", claims.Role)
 

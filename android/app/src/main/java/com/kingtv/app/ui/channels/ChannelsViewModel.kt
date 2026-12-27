@@ -68,15 +68,26 @@ class ChannelsViewModel @Inject constructor(
         }
     }
 
+    var query = ""
+        private set
+
+    fun search(text: String) {
+        query = text
+        loadChannels()
+    }
+
     fun loadChannels(page: Int = 1) {
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true, error = null)
             try {
+                val requested = query
                 val response = api.getChannels(
                     page = page,
                     perPage = 50,
-                    categoryId = _state.value.selectedCategoryId
+                    categoryId = _state.value.selectedCategoryId,
+                    search = query.ifBlank { null }
                 )
+                if (page == 1 && query != requested) return@launch
                 val newData = response.data ?: emptyList()
                 _state.value = _state.value.copy(
                     channels = if (page == 1) newData else _state.value.channels + newData,

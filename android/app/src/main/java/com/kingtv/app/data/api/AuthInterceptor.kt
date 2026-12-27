@@ -41,6 +41,9 @@ class UnauthorizedInterceptor @Inject constructor(
             // We assume if we got a 401 and saved credentials exist, we should clear.
             // The TokenManager will be updated from UI thread via LoginViewModel.
             Log.w(TAG, "Got 401 response, notifying unauthorized")
+            if (response.peekBody(2048).string().contains("bloqueado")) {
+                tokenManager.blockedMessage = "Usuario bloqueado o vencido, contactate con soporte"
+            }
             tokenManager.notifyUnauthorized()
         }
         return response

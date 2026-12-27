@@ -55,10 +55,12 @@ export default function UsersPage() {
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deletingItem, setDeletingItem] = useState<UserAdmin | null>(null);
 
+  const [search, setSearch] = useState("");
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await adminAPI.getUsers(page, 20);
+      const res = await adminAPI.getUsers(page, 100);
       setData(res.data.data || []);
       setTotalPages(res.data.meta.pages);
     } catch {
@@ -165,6 +167,31 @@ export default function UsersPage() {
     }
   };
 
+  const daysLeft = (item: UserAdmin) =>
+    item.exp_date ? Math.ceil((new Date(item.exp_date).getTime() - Date.now()) / 86400000) : null;
+
+  const statusOf = (item: UserAdmin) => {
+    if (!item.is_active) return "Bloqueado";
+    const days = daysLeft(item);
+    return days !== null && days <= 0 ? "Vencido" : "Activo";
+  };
+
+  const change = async (item: UserAdmin, is_active: boolean, exp_date: string | null) => {
+    try {
+      const payload = { is_active, exp_date };
+      await adminAPI.updateUser(item.id, payload as Parameters<typeof adminAPI.updateUser>[1]);
+      toast.success("Usuario actualizado");
+      fetchData();
+    } catch {
+      toast.error("No se pudo actualizar");
+    }
+  };
+
+  const renew = (item: UserAdmin) => {
+    const from = Math.max(Date.now(), item.exp_date ? new Date(item.exp_date).getTime() : 0);
+    change(item, true, new Date(from + 30 * 86400000).toISOString());
+  };
+
   const columns = [
     { key: "username", label: "Username" },
     { key: "email", label: "Email" },
@@ -206,6 +233,18 @@ export default function UsersPage() {
         item.exp_date ? new Date(item.exp_date).toLocaleDateString("es-ES") : "—",
     },
     {
+      key: "days",
+      label: "Días",
+      render: (item: UserAdmin) => daysLeft(item) === null ? "Sin límite" : Math.max(daysLeft(item)!, 0),
+    },
+    {
+      key: "status",
+      label: "Estado",
+      render: (item: UserAdmin) => (
+        <span className={statusOf(item) === "Activo" ? "text-green-400" : "text-red-400"}>{statusOf(item)}</span>
+      ),
+    },
+    {
       key: "created_at",
       label: "Creado",
       render: (item: UserAdmin) =>
@@ -216,6 +255,16 @@ export default function UsersPage() {
       label: "Acciones",
       render: (item: UserAdmin) => (
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => change(item, !item.is_active, item.exp_date || null)}
+            disabled={currentUser?.id === item.id}
+            className="btn-secondary px-2 py-1 text-sm disabled:opacity-40"
+          >
+            {item.is_active ? "Bloquear" : "Desbloquear"}
+          </button>
+          <button onClick={() => renew(item)} className="btn-secondary px-2 py-1 text-sm">
+            +30 días
+          </button>
           <button
             onClick={() => openEdit(item)}
             className="btn-secondary p-2 text-sm"
@@ -246,7 +295,14 @@ export default function UsersPage() {
         </button>
       </div>
 
-      <DataTable columns={columns} data={data} loading={loading} emptyMessage="No hay usuarios disponibles" />
+      <input
+        className="mb-3 w-full rounded-lg bg-dark-700 border border-dark-600 px-3 py-2 text-sm text-white"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Buscar usuario"
+      />
+
+      <DataTable columns={columns} data={data.filter((u) => u.username.toLowerCase().includes(search.toLowerCase()))} loading={loading} emptyMessage="No hay usuarios disponibles" />
 
       <div className="mt-4">
         <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />

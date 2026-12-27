@@ -36,7 +36,7 @@ export default function ChannelsPage() {
     try {
       const { data } = await userAPI.getCategories("live");
       if (isMountedRef.current && data.data) {
-        setCategories(data.data);
+        setCategories(data.data.filter((c) => c.name !== "Radio"));
       }
     } catch (err) {
       if (isMountedRef.current) {

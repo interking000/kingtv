@@ -1,5 +1,11 @@
 package com.kingtv.app.ui.radio
 
+import android.content.ComponentName
+import android.net.Uri
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaMetadata
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,7 +21,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import com.kingtv.app.data.api.ChannelData
 import com.kingtv.app.data.api.KingTVApi
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -47,7 +52,7 @@ class RadioViewModel @Inject constructor(private val api: KingTVApi) : ViewModel
         }
     }
 
-    fun play(channel: ChannelData, player: ExoPlayer) {
+    fun play(channel: ChannelData, player: Player) {
         message = channel.name
         viewModelScope.launch {
             try {
@@ -57,7 +62,15 @@ class RadioViewModel @Inject constructor(private val api: KingTVApi) : ViewModel
                     player.stop()
                     message = "${channel.name}: sin enlace"
                 } else {
-                    player.setMediaItem(MediaItem.fromUri(url))
+                    player.setMediaItem(
+                        MediaItem.Builder()
+                            .setMediaId(channel.id.toString())
+                            .setRequestMetadata(
+                                MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse(url)).build()
+                            )
+                            .setMediaMetadata(MediaMetadata.Builder().setTitle(channel.name).build())
+                            .build()
+                    )
                     player.prepare()
                     player.play()
                 }
@@ -71,25 +84,48 @@ class RadioViewModel @Inject constructor(private val api: KingTVApi) : ViewModel
 @Composable
 fun RadioScreen(vm: RadioViewModel = hiltViewModel()) {
     val context = LocalContext.current
-    val player = remember { ExoPlayer.Builder(context).build() }
-    var current by remember { mutableStateOf(-1) }
+    var player by remember { mutableStateOf<MediaController?>(null) }
     var playing by remember { mutableStateOf(false) }
+    var currentId by remember { mutableStateOf<String?>(null) }
 
-    DisposableEffect(player) {
-        player.addListener(object : Player.Listener {
+    DisposableEffect(Unit) {
+        val token = SessionToken(context, ComponentName(context, RadioService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                currentId = mediaItem?.mediaId
+            }
             override fun onPlayerError(error: PlaybackException) {
                 vm.message = "Esta radio no responde"
             }
-        })
-        onDispose { player.release() }
+        }
+        future.addListener({
+            if (!future.isCancelled) {
+                val c = future.get()
+                c.addListener(listener)
+                player = c
+                playing = c.isPlaying
+                currentId = c.currentMediaItem?.mediaId
+            }
+        }, ContextCompat.getMainExecutor(context))
+        onDispose {
+            player?.removeListener(listener)
+            MediaController.releaseFuture(future)
+        }
     }
+
+    val current = vm.radios.indexOfFirst { it.id.toString() == currentId }
+
+    var query by remember { mutableStateOf("") }
 
     fun select(i: Int) {
         val list = vm.radios
+        val p = player ?: return
         if (list.isEmpty()) return
-        current = (i + list.size) % list.size
-        vm.play(list[current], player)
+        val next = list[(i + list.size) % list.size]
+        currentId = next.id.toString()
+        vm.play(next, p)
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
@@ -97,13 +133,21 @@ fun RadioScreen(vm: RadioViewModel = hiltViewModel()) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { select(current - 1) }) { Text("Anterior") }
             Button(
-                onClick = { if (playing) player.pause() else player.play() },
+                onClick = { player?.let { if (playing) it.pause() else it.play() } },
                 enabled = current >= 0
             ) { Text(if (playing) "Pausa" else "Play") }
             Button(onClick = { select(current + 1) }) { Text("Siguiente") }
         }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text("Buscar radio") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
         LazyColumn(Modifier.weight(1f)) {
-            itemsIndexed(vm.radios) { i, radio ->
+            itemsIndexed(vm.radios.filter { it.name.contains(query, ignoreCase = true) }) { _, radio ->
+                val i = vm.radios.indexOf(radio)
                 Text(
                     radio.name,
                     color = if (i == current) MaterialTheme.colorScheme.primary

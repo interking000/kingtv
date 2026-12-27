@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { adminAPI, userAPI } from "@/lib/api";
 
 type Radio = { id: number; name: string };
@@ -87,6 +86,22 @@ export default function AdminRadioPage() {
     });
   }
 
+  function edit(radio: Radio) {
+    const newName = window.prompt("Nombre", radio.name)?.trim();
+    if (!newName) return;
+    const link = window.prompt("Nuevo enlace (vacío = no cambiar)", "")?.trim();
+    run(async () => {
+      await adminAPI.updateChannel(radio.id, { name: newName });
+      if (link) {
+        const stream = (await adminAPI.getChannel(radio.id)).data.data?.streams?.[0];
+        const data = { url: link, stream_format: link.includes(".m3u8") ? ("hls" as const) : ("mpegts" as const), is_active: true };
+        if (stream) await adminAPI.updateStream(radio.id, stream.id, data);
+        else await adminAPI.addStream(radio.id, data);
+      }
+      setMsg("Radio actualizada");
+    });
+  }
+
   function remove(radio: Radio) {
     if (!window.confirm(`¿Borrar ${radio.name}?`)) return;
     run(async () => {
@@ -115,12 +130,10 @@ export default function AdminRadioPage() {
 
       <div className="space-y-2">
         <h2 className="font-medium text-white">Radios ({radios.length})</h2>
-        <p className="text-xs text-dark-500">
-          Para editar nombre, logo o enlaces, usa <Link className="underline" href="/admin/channels">Canales</Link>.
-        </p>
         {radios.map((r) => (
           <div key={r.id} className="flex items-center justify-between border-b border-dark-700 py-2">
             <span className="text-sm text-white">{r.name}</span>
+            <button className="ml-auto mr-4 text-sm text-primary-500" disabled={busy} onClick={() => edit(r)}>Editar</button>
             <button className="text-sm text-red-400" disabled={busy} onClick={() => remove(r)}>Borrar</button>
           </div>
         ))}

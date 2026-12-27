@@ -66,7 +66,7 @@ class AuthInterceptor @Inject constructor(
         val host = original.url.host
 
         // Use cached values (updated from UI thread or initial sync)
-        val serverUrl = cachedServerUrl
+        val serverUrl = cachedServerUrl.ifEmpty { com.kingtv.app.BuildConfig.SERVER_URL }
         val serverHost = try {
             if (serverUrl.isNotEmpty()) java.net.URL(serverUrl).host else ""
         } catch (e: Exception) {
@@ -118,7 +118,7 @@ class BaseUrlInterceptor @Inject constructor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val original = chain.request()
-        val serverUrl = cachedServerUrl
+        val serverUrl = cachedServerUrl.ifEmpty { com.kingtv.app.BuildConfig.SERVER_URL }
 
         if (serverUrl.isEmpty()) {
             return chain.proceed(original)

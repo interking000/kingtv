@@ -45,7 +45,7 @@ class ChannelsViewModel @Inject constructor(
             try {
                 val response = api.getCategories("live")
                 if (response.success) {
-                    _state.value = _state.value.copy(categories = response.data ?: emptyList())
+                    _state.value = _state.value.copy(categories = (response.data ?: emptyList()).filter { it.name != "Radio" })
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load categories", e)

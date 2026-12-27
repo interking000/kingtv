@@ -526,6 +526,8 @@ private fun VideoPlayer(
         }
 
         val newPlayer = ExoPlayer.Builder(context).build().apply {
+            // Pide el foco de audio para pausar la radio
+            setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, true)
             setMediaSource(mediaSource)
             prepare()
             playWhenReady = true

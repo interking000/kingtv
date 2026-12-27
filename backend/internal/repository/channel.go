@@ -83,10 +83,11 @@ func (r *ChannelRepository) List(page, perPage int) ([]model.Channel, int64, err
 	var channels []model.Channel
 	var total int64
 
-	r.db.Model(&model.Channel{}).Count(&total)
+	r.db.Model(&model.Channel{}).Scopes(withoutRadio).Count(&total)
 
 	offset := (page - 1) * perPage
 	err := r.db.Preload("Category").Preload("Streams").
+		Scopes(withoutRadio).
 		Offset(offset).Limit(perPage).
 		Order("channel_number ASC NULLS LAST, name ASC").
 		Find(&channels).Error
@@ -104,6 +105,8 @@ func (r *ChannelRepository) ListActive(page, perPage int, search string, categor
 		}
 		if categoryID != nil {
 			db = db.Where("category_id = ?", *categoryID)
+		} else {
+			db = withoutRadio(db)
 		}
 		return db
 	}
@@ -161,4 +164,9 @@ func (r *ChannelRepository) DeleteBySource(source string) error {
 		return nil // protección: nunca borrar canales manuales
 	}
 	return r.db.Where("source = ?", source).Delete(&model.Channel{}).Error
+}
+
+// withoutRadio deja las radios fuera de los listados de canales
+func withoutRadio(db *gorm.DB) *gorm.DB {
+	return db.Where("category_id IS NULL OR category_id NOT IN (SELECT id FROM categories WHERE slug = ?)", "radio")
 }

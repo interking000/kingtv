@@ -110,6 +110,12 @@ class LoginViewModel @Inject constructor(
             username = account.username,
             error = null
         )
+        // Con la clave guardada entra directo
+        val saved = PasswordStore.load(context, account.username)
+        if (saved != null) {
+            _state.value = _state.value.copy(password = saved, rememberMe = true)
+            login()
+        }
     }
 
     /** Pre-fill server URL from a saved server. */
@@ -156,6 +162,7 @@ class LoginViewModel @Inject constructor(
                     tokenManager.saveServer(cleanUrl)
                     if (s.rememberMe) {
                         tokenManager.saveAccount(cleanUrl, s.username)
+                        PasswordStore.save(context, s.username, s.password)
                     }
                     // Update interceptors with new credentials synchronously
                     // This prevents them from reading stale values from DataStore

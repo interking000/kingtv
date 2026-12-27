@@ -12,6 +12,7 @@ import GlobalSearch from "@/components/ui/global-search";
 const navKeys = [
   { href: "/home", key: "nav.home" },
   { href: "/channels", key: "nav.channels" },
+  { href: "/radio", key: "nav.radio" },
   { href: "/vod", key: "nav.vod" },
   { href: "/series", key: "nav.series" },
   { href: "/guide", key: "nav.guide" },

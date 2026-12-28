@@ -13,6 +13,7 @@ interface VideoPlayerProps {
   url: string;
   format: "hls" | "rtmp" | "mpegts";
   title?: string;
+  onDelete?: () => void;
 }
 
 interface QualityLevel {
@@ -36,6 +37,7 @@ export default function VideoPlayer({
   url,
   format,
   title = "Stream Preview",
+  onDelete,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -417,6 +419,17 @@ export default function VideoPlayer({
             className={`w-full rounded-lg bg-black aspect-video ${error || loading ? "hidden" : ""}`}
             aria-label={title}
           />
+
+          {onDelete && (
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <p className="text-xs text-yellow-400">
+                {url.startsWith("http://") ? "Enlace http: el navegador puede bloquearlo aunque funcione en la app." : "Si no anda aquí, confirma en la app antes de borrar."}
+              </p>
+              <button onClick={onDelete} className="rounded-lg bg-red-600 px-3 py-1.5 text-xs text-white">
+                Eliminar canal
+              </button>
+            </div>
+          )}
 
           {/* Advanced controls toolbar */}
           {!error && !loading && hasControls && (

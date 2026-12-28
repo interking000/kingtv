@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, type ChangeEvent } from "react";
-import { adminAPI } from "@/lib/api";
+import { adminAPI, userAPI } from "@/lib/api";
 import type { Category, Channel, ChannelList, Stream, LocalMedia, Playlist, PlaylistItem, EmissionStatus } from "@/lib/types";
 import { useToast } from "@/context/toast-context";
 import DataTable from "@/components/ui/data-table";
@@ -122,10 +122,38 @@ export default function ChannelsPage() {
   const [emissionLoading, setEmissionLoading] = useState(false);
   const emissionPollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const [searchText, setSearchText] = useState("");
+  const [query, setQuery] = useState("");
+  const [testing, setTesting] = useState<{ channel: ChannelList; stream: Stream } | null>(null);
+
+  const testChannel = async (channel: ChannelList) => {
+    try {
+      const stream = (await adminAPI.getChannel(channel.id)).data.data?.streams?.[0];
+      if (stream) setTesting({ channel, stream });
+      else toastRef.current.error("Este canal no tiene enlace");
+    } catch {
+      toastRef.current.error("No se pudo abrir el canal");
+    }
+  };
+
+  const deleteTested = async () => {
+    if (!testing || !window.confirm(`¿Eliminar ${testing.channel.name}?`)) return;
+    try {
+      await adminAPI.deleteChannel(testing.channel.id);
+      toastRef.current.success("Canal eliminado");
+      setTesting(null);
+      fetchChannels();
+    } catch {
+      toastRef.current.error("Error al eliminar canal");
+    }
+  };
+
   const fetchChannels = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await adminAPI.getChannels(page, 20);
+      const res = query
+        ? await userAPI.getChannels(page, 20, query)
+        : await adminAPI.getChannels(page, 20);
       setChannels(res.data.data || []);
       setTotalPages(res.data.meta.pages);
     } catch {
@@ -133,7 +161,7 @@ export default function ChannelsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page]);
+  }, [page, query]);
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -754,6 +782,9 @@ export default function ChannelsPage() {
       label: "Acciones",
       render: (item: ChannelList) => (
         <div className="flex items-center gap-2">
+          <button onClick={() => testChannel(item)} className="btn-secondary px-3 py-1.5 text-xs">
+            Probar
+          </button>
           <button
             onClick={() => openEditModal(item)}
             className="btn-secondary px-3 py-1.5 text-xs"
@@ -791,6 +822,23 @@ export default function ChannelsPage() {
           Nuevo Canal
         </button>
       </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setPage(1);
+          setQuery(searchText.trim());
+        }}
+        className="mb-3 flex gap-2"
+      >
+        <input
+          className="flex-1 rounded-lg bg-dark-700 border border-dark-600 px-3 py-2 text-sm text-white"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          placeholder="Buscar canal activo (vacío = todos)"
+        />
+        <button className="btn-secondary px-4 text-sm">Buscar</button>
+      </form>
 
       <DataTable columns={columns} data={channels} loading={loading} emptyMessage="No hay canales" />
 
@@ -1475,6 +1523,15 @@ export default function ChannelsPage() {
         }}
         title="Eliminar Stream"
         message="Estas seguro de eliminar este stream? Esta accion no se puede deshacer."
+      />
+
+      <VideoPlayer
+        isOpen={testing !== null}
+        onClose={() => setTesting(null)}
+        url={testing?.stream.url || ""}
+        format={testing?.stream.stream_format || "hls"}
+        title={testing?.channel.name}
+        onDelete={deleteTested}
       />
 
       {/* Stream Preview Player */}

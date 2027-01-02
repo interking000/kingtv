@@ -16,7 +16,7 @@ RUN BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ) && \
 
 # Stage 2: Runtime
 # SECURITY: Pinned base image version for reproducible builds
-FROM alpine:3.19.4
+FROM alpine:3.25.1
 
 RUN apk add --no-cache ffmpeg ca-certificates tzdata su-exec
 
